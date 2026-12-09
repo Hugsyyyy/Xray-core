@@ -2,9 +2,9 @@
 
 <div dir="rtl">
 
-Xray برای نودهای PasarGuard که **اتصال کاربرِ حذف‌شده را می‌بندد**. وقتی حجم یا زمان کاربر تمام می‌شود، دیگر نمی‌تواند با اتصال‌هایی که از قبل باز بوده به مصرف ادامه دهد.
+نسخه‌ای از Xray برای نودهای PasarGuard که **اتصال کاربرِ حذف‌شده را می‌بندد**. وقتی حجم یا زمان کاربر تمام می‌شود، دیگر نمی‌تواند با اتصال‌هایی که از قبل باز بوده به مصرف ادامه دهد.
 
-بر پایهٔ Xray نسخهٔ **v26.10.31**. نسخهٔ فعلی: [v26.10.31-pengu.1](https://github.com/Hugsyyyy/Xray-core/releases/latest)
+این نسخه بر پایهٔ Xray نسخهٔ **v26.10.31** است. نسخهٔ فعلی: [v26.10.31-pengu.1](https://github.com/Hugsyyyy/Xray-core/releases/latest)
 
 ## نصب روی نود
 
@@ -22,7 +22,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Hugsyyyy/Xray-core/pengu/pen
 
 1. کانتینر نود، پوشهٔ آن و نوع پردازنده (amd64، arm64 یا arm32) را پیدا می‌کند.
 2. آخرین Release را دانلود و هش آن را بررسی می‌کند.
-3. Xray را در `/var/lib/pg-node/xray-pengu` می‌گذارد و `XRAY_EXECUTABLE_PATH` را در `.env` تنظیم می‌کند. از `.env` قبلی هم نسخهٔ پشتیبان می‌گیرد.
+3. فایل Xray را در `/var/lib/pg-node/xray-pengu` می‌گذارد و `XRAY_EXECUTABLE_PATH` را در `.env` تنظیم می‌کند. از `.env` قبلی هم نسخهٔ پشتیبان می‌گیرد.
 4. نود را ری‌استارت می‌کند. **کاربران همان نود چند ثانیه قطع و دوباره وصل می‌شوند.**
 5. صبر می‌کند تا Xray جدید بالا بیاید. اگر تا ۱۲۰ ثانیه بالا نیامد، **خودش همه‌چیز را برمی‌گرداند**.
 
@@ -50,7 +50,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Hugsyyyy/Xray-core/pengu/pen
 
 همین باگ در جاهای دیگر هم گزارش شده است:
 - ایشوی [PasarGuard/node#92](https://github.com/PasarGuard/node/issues/92)
-- PRهای [#5844](https://github.com/XTLS/Xray-core/pull/5844)، [#7166](https://github.com/XTLS/Xray-core/pull/7166) و [#7246](https://github.com/XTLS/Xray-core/pull/7246) در Xray
+- همچنین PRهای [#5844](https://github.com/XTLS/Xray-core/pull/5844)، [#7166](https://github.com/XTLS/Xray-core/pull/7166) و [#7246](https://github.com/XTLS/Xray-core/pull/7246) در Xray
 
 هیچ‌کدام از این PRها در Xray رسمی ادغام نشده است.
 
@@ -69,7 +69,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Hugsyyyy/Xray-core/pengu/pen
 - تست‌های خود PR (`testing/scenarios/user_remove_test.go`) با این وصله همه پاس می‌شوند. روی Xray اصلی همه با پیام «removed user's connection still works» رد می‌شوند.
 - آزمایش واقعی روی یکی از نودها: کاربر وسط دانلود غیرفعال شد.
 
-| | Xray اصلی | با وصله |
+| | نسخهٔ اصلی Xray | با وصله |
 |---|---|---|
 | بعد از غیرفعال شدن | دانلود بیش از ۶۰ ثانیه ادامه داشت | اتصال بسته شد |
 | مصرفی که نود بعد از قطع شمرد | دائماً بالا می‌رفت | صفر |
@@ -97,7 +97,7 @@ gh release create v26.11.9-pengu.1 --verify-tag --notes-file notes.md
 
 <div dir="rtl">
 
-Go نسخهٔ 1.27 از ایران دانلود نمی‌شود (۴۰۳ می‌دهد). برای همین تست‌ها را روی یک سرور خارج اجرا کنید، یا به ورک‌فلوی `Tests and Checkings` گیت‌هاب بسپارید.
+نسخهٔ 1.27 زبان Go از ایران دانلود نمی‌شود (۴۰۳ می‌دهد). برای همین تست‌ها را روی یک سرور خارج اجرا کنید، یا به ورک‌فلوی `Tests and Checkings` گیت‌هاب بسپارید.
 
 ---
 

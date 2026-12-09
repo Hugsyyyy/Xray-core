@@ -22,29 +22,29 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Hugsyyyy/Xray-core/pengu/pen
 
 1. کانتینر نود، پوشهٔ آن و نوع پردازنده (amd64، arm64 یا arm32) را پیدا می‌کند.
 2. آخرین Release را دانلود و هش آن را بررسی می‌کند.
-3. فایل Xray را در `/var/lib/pg-node/xray-pengu` می‌گذارد و `XRAY_EXECUTABLE_PATH` را در `.env` تنظیم می‌کند. از `.env` قبلی هم نسخهٔ پشتیبان می‌گیرد.
+3. فایل Xray را در <code dir="ltr">/var/lib/pg-node/xray-pengu</code> می‌گذارد و <code dir="ltr">XRAY_EXECUTABLE_PATH</code> را در <code dir="ltr">.env</code> تنظیم می‌کند. از <code dir="ltr">.env</code> قبلی هم نسخهٔ پشتیبان می‌گیرد.
 4. نود را ری‌استارت می‌کند. **کاربران همان نود چند ثانیه قطع و دوباره وصل می‌شوند.**
 5. صبر می‌کند تا Xray جدید بالا بیاید. اگر تا ۱۲۰ ثانیه بالا نیامد، **خودش همه‌چیز را برمی‌گرداند**.
 
 ### دستورها
 
-این‌ها را بعد از همان خط نصب بنویسید، یا مستقیم با اسکریپت اجرا کنید: `bash pengu-install.sh status`
+این‌ها را بعد از همان خط نصب بنویسید، یا مستقیم با اسکریپت اجرا کنید: <code dir="ltr">bash pengu-install.sh status</code>
 
 | دستور | کار |
 |---|---|
-| `status` | نشان می‌دهد نود کدام Xray را اجرا می‌کند |
-| `update` | اگر Release جدیدی آمده باشد، نود را به آن می‌برد |
-| `rollback` | برمی‌گرداند به Xray خود ایمیج نود |
-| `auto-update on` | هر روز حدود ساعت ۵ صبح تهران، اگر Release جدیدی باشد خودکار نصب می‌کند |
-| `auto-update off` | به‌روزرسانی خودکار را خاموش می‌کند |
-| `--tag v26.10.31-pengu.1` | به‌جای آخرین Release، یک نسخهٔ مشخص را نصب می‌کند |
-| `--yes` | بدون پرسیدن ری‌استارت می‌کند |
+| <code dir="ltr">status</code> | نشان می‌دهد نود کدام Xray را اجرا می‌کند |
+| <code dir="ltr">update</code> | اگر Release جدیدی آمده باشد، نود را به آن می‌برد |
+| <code dir="ltr">rollback</code> | برمی‌گرداند به Xray خود ایمیج نود |
+| <code dir="ltr">auto-update on</code> | هر روز حدود ساعت ۵ صبح تهران، اگر Release جدیدی باشد خودکار نصب می‌کند |
+| <code dir="ltr">auto-update off</code> | به‌روزرسانی خودکار را خاموش می‌کند |
+| <code dir="ltr">--tag v26.10.31-pengu.1</code> | به‌جای آخرین Release، یک نسخهٔ مشخص را نصب می‌کند |
+| <code dir="ltr">--yes</code> | بدون پرسیدن ری‌استارت می‌کند |
 
-اگر ایمیج نود از داشبورد پنل به‌روز شود، تنظیم `.env` سر جایش می‌ماند و نود همچنان همین Xray را اجرا می‌کند.
+اگر ایمیج نود از داشبورد پنل به‌روز شود، تنظیم <code dir="ltr">.env</code> سر جایش می‌ماند و نود همچنان همین Xray را اجرا می‌کند.
 
 ## مشکلی که حل می‌کند
 
-پنل وقتی حجم یا زمان کاربر تمام می‌شود، او را با `RemoveUser` از Xray حذف می‌کند. Xray اصلی بعد از این فقط جلوی اتصال‌های **جدید** را می‌گیرد. اتصال‌هایی که از قبل باز بوده‌اند، مثل یک دانلود در حال اجرا یا یک اتصال Mux، تا وقتی خود کلاینت ببندد کار می‌کنند.
+پنل وقتی حجم یا زمان کاربر تمام می‌شود، او را با <code dir="ltr">RemoveUser</code> از Xray حذف می‌کند. Xray اصلی بعد از این فقط جلوی اتصال‌های **جدید** را می‌گیرد. اتصال‌هایی که از قبل باز بوده‌اند، مثل یک دانلود در حال اجرا یا یک اتصال Mux، تا وقتی خود کلاینت ببندد کار می‌کنند.
 
 نتیجه این است که کاربر بیشتر از حجمش مصرف می‌کند. مثلاً کاربرهای تست ۱۰۰ مگی تا ۵۰۰ مگ مصرف کرده بودند.
 
@@ -58,15 +58,15 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Hugsyyyy/Xray-core/pengu/pen
 
 ۱۱ کامیتِ [XTLS/Xray-core#7166](https://github.com/XTLS/Xray-core/pull/7166)، بدون هیچ تغییری روی v26.10.31:
 
-- هر کاربر یک `context` دارد که `RemoveUser` آن را لغو می‌کند.
-- هر اتصال کاربر با `context.AfterFunc` به این `context` بسته شده است. با لغو شدنش، اتصال بسته می‌شود.
+- هر کاربر یک <code dir="ltr">context</code> دارد که <code dir="ltr">RemoveUser</code> آن را لغو می‌کند.
+- هر اتصال کاربر با <code dir="ltr">context.AfterFunc</code> به این <code dir="ltr">context</code> بسته شده است. با لغو شدنش، اتصال بسته می‌شود.
 - در مسیر خواندن و نوشتن داده چیزی اضافه نمی‌شود، پس سرعت کم نمی‌شود.
 - پروتکل‌ها: VLESS (ساده، Mux، Vision و reverse)، VMess، Trojan، Shadowsocks، SS2022، Hysteria و WireGuard.
 - با نود PasarGuard نسخهٔ 0.5.5 به بعد، فقط کاربری قطع می‌شود که واقعاً حذف شده است. تمدید یا افزایش حجم، کاربر را حذف و دوباره اضافه نمی‌کند ([PasarGuard/node#93](https://github.com/PasarGuard/node/pull/93)).
 
 ## تست‌ها
 
-- تست‌های خود PR (`testing/scenarios/user_remove_test.go`) با این وصله همه پاس می‌شوند. روی Xray اصلی همه با پیام «removed user's connection still works» رد می‌شوند.
+- تست‌های خود PR (<code dir="ltr">testing/scenarios/user_remove_test.go</code>) با این وصله همه پاس می‌شوند. روی Xray اصلی همه با پیام «removed user's connection still works» رد می‌شوند.
 - آزمایش واقعی روی یکی از نودها: کاربر وسط دانلود غیرفعال شد.
 
 | | نسخهٔ اصلی Xray | با وصله |
@@ -76,10 +76,10 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Hugsyyyy/Xray-core/pengu/pen
 
 ## ساختن نسخهٔ جدید (وقتی Xray نسخهٔ تازه داد)
 
-1. شاخهٔ `pengu` را روی تگ جدید Xray سوار کنید. README.md اگر تداخل داد، نسخهٔ خودمان را نگه دارید.
+1. شاخهٔ <code dir="ltr">pengu</code> را روی تگ جدید Xray سوار کنید. README.md اگر تداخل داد، نسخهٔ خودمان را نگه دارید.
 2. تست‌های حذف کاربر را اجرا کنید. همه باید پاس شوند.
-3. تگ بزنید و Release بسازید. ورک‌فلوی `Build and Release` فایل‌های همهٔ پلتفرم‌ها را خودش می‌سازد و پیوست می‌کند.
-4. روی نودها `update` بزنید، یا اگر `auto-update` روشن است، صبر کنید.
+3. تگ بزنید و Release بسازید. ورک‌فلوی <code dir="ltr">Build and Release</code> فایل‌های همهٔ پلتفرم‌ها را خودش می‌سازد و پیوست می‌کند.
+4. روی نودها <code dir="ltr">update</code> بزنید، یا اگر <code dir="ltr">auto-update</code> روشن است، صبر کنید.
 
 </div>
 
@@ -97,7 +97,7 @@ gh release create v26.11.9-pengu.1 --verify-tag --notes-file notes.md
 
 <div dir="rtl">
 
-نسخهٔ 1.27 زبان Go از ایران دانلود نمی‌شود (۴۰۳ می‌دهد). برای همین تست‌ها را روی یک سرور خارج اجرا کنید، یا به ورک‌فلوی `Tests and Checkings` گیت‌هاب بسپارید.
+نسخهٔ 1.27 زبان Go از ایران دانلود نمی‌شود (۴۰۳ می‌دهد). برای همین تست‌ها را روی یک سرور خارج اجرا کنید، یا به ورک‌فلوی <code dir="ltr">Tests and Checkings</code> گیت‌هاب بسپارید.
 
 ---
 

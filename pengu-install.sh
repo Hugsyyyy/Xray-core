@@ -126,7 +126,7 @@ do_install() {
     say "already running $TAG"; return 0
   fi
   local asset; asset=$(asset_name)
-  local tmp; tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+  local tmp; tmp=$(mktemp -d); trap "rm -rf '$tmp'" EXIT
   say "downloading $asset from $REPO $TAG"
   curl -fsSL -o "$tmp/x.zip" "https://github.com/${REPO}/releases/download/${TAG}/${asset}"
   curl -fsSL -o "$tmp/x.dgst" "https://github.com/${REPO}/releases/download/${TAG}/${asset}.dgst"

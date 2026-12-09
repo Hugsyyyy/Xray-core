@@ -29,22 +29,31 @@
   - **Xray اصلی:** دانلود بیش از ۶۰ ثانیه ادامه داشت.
   - **با وصله:** مصرفی که نود می‌شمرد از همان لحظه ثابت ماند و اتصال بسته شد.
 
-## نصب روی نود PasarGuard (داکر)
+## نصب خودکار روی نود PasarGuard (داکر)
+
+روی سرور نود، با کاربر root:
 
 ```sh
-# 1. binary (from this repo's Release: Xray-linux-64.zip)
-mkdir -p /tmp/x && cd /tmp/x && unzip -o Xray-linux-64.zip xray
-install -m 755 xray /var/lib/pg-node/xray-closeuser
-
-# 2. point the node at it and recreate the container
-cd /opt/pg-node && cp .env .env.before-closeuser
-echo 'XRAY_EXECUTABLE_PATH = /var/lib/pg-node/xray-closeuser' >> .env
-docker compose up -d
+bash <(curl -fsSL https://raw.githubusercontent.com/Hugsyyyy/Xray-core/pengu/pengu-install.sh)
 ```
 
-با `docker compose up -d` کاربران همان نود چند ثانیه قطع و دوباره وصل می‌شوند.
+نصاب این کارها را خودش انجام می‌دهد:
+- کانتینر نود، پوشهٔ آن و معماری سرور (amd64، arm64 یا arm32) را پیدا می‌کند.
+- آخرین Release را دانلود و هش آن را بررسی می‌کند.
+- Xray را در `/var/lib/pg-node/xray-pengu` می‌گذارد و `XRAY_EXECUTABLE_PATH` را در `.env` تنظیم می‌کند. از `.env` قبلی هم نسخهٔ پشتیبان می‌گیرد.
+- نود را ری‌استارت می‌کند. کاربران همان نود چند ثانیه قطع و دوباره وصل می‌شوند.
+- صبر می‌کند تا Xray جدید بالا بیاید. اگر تا ۱۲۰ ثانیه بالا نیامد، **خودش همه‌چیز را برمی‌گرداند**.
 
-**برگرداندن:** خط `XRAY_EXECUTABLE_PATH` را از `.env` پاک کنید و دوباره `docker compose up -d` بزنید.
+دستورهای دیگر (بعد از `pengu-install.sh` بنویسید):
+
+| دستور | کار |
+|---|---|
+| `status` | وضعیت فعلی نود |
+| `update` | رفتن به آخرین Release، اگر نسخهٔ جدید آمده باشد |
+| `rollback` | برگشت به Xray خود ایمیج نود |
+| `auto-update on` / `auto-update off` | به‌روزرسانی خودکار هر روز حدود ساعت ۵ صبح تهران |
+| `--tag v26.10.31-pengu.1` | نصب یک نسخهٔ مشخص |
+| `--yes` | بدون پرسیدن |
 
 ## به‌روزرسانی
 

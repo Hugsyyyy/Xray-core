@@ -252,8 +252,10 @@ bridge_on() {
   [ -x "$REAL_PG_NODE" ] && systemctl cat pg-node-service >/dev/null 2>&1 || { warn "no pg-node-service on this server; bridge skipped"; return 0; }
   local path; path=$(systemctl show pg-node-service -p Environment --value 2>/dev/null | tr ' ' '\n' | sed -n 's/^PATH=//p')
   case ":${path:-/usr/local/sbin:/usr/local/bin}:" in
-    *:/usr/local/sbin:*:/usr/local/bin:*) ;;
-    *) warn "pg-node-service does not look in /usr/local/sbin before /usr/local/bin; bridge skipped"; return 1 ;;
+    *:/usr/local/bin:*:/usr/local/sbin:*|*:/usr/local/bin:*) [[ ":$path:" == *:/usr/local/sbin:* ]] && [[ "${path%%/usr/local/bin*}" == *"/usr/local/sbin"* ]] || {
+        warn "pg-node-service does not look in /usr/local/sbin before /usr/local/bin; bridge skipped"; return 1; } ;;
+    *:/usr/local/sbin:*) ;;
+    *) warn "pg-node-service does not look in /usr/local/sbin; bridge skipped"; return 1 ;;
   esac
   if [ -e "$BRIDGE" ] && ! grep -q 'pengu bridge' "$BRIDGE"; then warn "$BRIDGE exists and is not ours; bridge skipped"; return 1; fi
   if [ -f "$0" ] && grep -q 'pengu bridge' "$0" 2>/dev/null && [ "$(readlink -f "$0")" != "$SELF_BIN" ]; then

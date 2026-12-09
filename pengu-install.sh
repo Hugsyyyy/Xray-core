@@ -5,6 +5,7 @@
 #   bash <(curl -fsSL https://raw.githubusercontent.com/Hugsyyyy/Xray-core/pengu/pengu-install.sh)
 #
 # Commands: install (default) | update | status | rollback | auto-update on|off
+#           bridge on|off   let the panel's "Update Xray" install pengu builds
 # Options:  --tag <tag>     install this release instead of the latest
 #           --force         reinstall even if that release is already installed
 #           --no-rollback   keep the new Xray even if it does not come up
@@ -12,6 +13,7 @@
 #
 # The node is restarted (its users reconnect within seconds). If the new Xray
 # is not running within WAIT seconds, the previous setup is put back.
+# install also puts the bridge in place (see bridge_script below).
 set -euo pipefail
 
 REPO="${PENGU_XRAY_REPO:-Hugsyyyy/Xray-core}"
@@ -19,16 +21,21 @@ BIN_NAME="xray-pengu"
 NODE_DATA_IN="/var/lib/pg-node"            # data dir as the node container sees it
 WAIT="${PENGU_XRAY_WAIT:-120}"
 SELF_URL="https://raw.githubusercontent.com/${REPO}/pengu/pengu-install.sh"
+SELF_BIN="/usr/local/sbin/pengu-xray-install"     # installed copy of this script
+BRIDGE="/usr/local/sbin/pg-node"                  # found before /usr/local/bin/pg-node
+REAL_PG_NODE="/usr/local/bin/pg-node"
 
-CMD="install"; TAG=""; FORCE=0; ROLLBACK=1; YES=0; AUTO_ARG=""
+CMD="install"; TAG=""; FORCE=0; ROLLBACK=1; YES=0; AUTO_ARG=""; FROM_PANEL=0; WD_ARGS=()
 while [ $# -gt 0 ]; do
   case "$1" in
-    install|update|status|rollback|uninstall) CMD="$1" ;;
-    auto-update) CMD="auto-update"; AUTO_ARG="${2:-}"; shift || true ;;
+    install|update|status|rollback|uninstall|forget) CMD="$1" ;;
+    auto-update|bridge) CMD="$1"; AUTO_ARG="${2:-}"; shift || true ;;
+    watchdog) CMD="watchdog"; shift; WD_ARGS=("$@"); break ;;
     --tag) TAG="${2:?--tag needs a value}"; shift ;;
     --force) FORCE=1 ;;
     --no-rollback) ROLLBACK=0 ;;
     --yes|-y) YES=1 ;;
+    --from-panel) FROM_PANEL=1; YES=1 ;;
     -h|--help) sed -n '2,17p' "$0" 2>/dev/null || true; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
@@ -110,6 +117,7 @@ do_status() {
   echo "pengu release  : $(installed_tag || true)"
   [ -x "$BIN_HOST" ] && echo "pengu binary   : $("$BIN_HOST" version 2>/dev/null | head -1)"
   systemctl is-enabled pengu-xray-update.timer >/dev/null 2>&1 && echo "auto-update    : on" || echo "auto-update    : off"
+  grep -q 'pengu bridge' "$BRIDGE" 2>/dev/null && echo "panel bridge   : on" || echo "panel bridge   : off"
 }
 
 set_env_path() {  # $1 path, or empty to remove the line
@@ -149,20 +157,117 @@ do_install() {
   set_env_path "$BIN_IN"
   say "restarting the node"
   recreate
+  if [ "$FROM_PANEL" = 1 ]; then
+    # The panel waits for this command and starts Xray only after it returns,
+    # so check (and roll back if needed) in the background.
+    start_watchdog "$stamp" "$prev_env" "$TAG"
+    say "node restarted with $TAG; the panel reconnects it now"
+    return 0
+  fi
   say "waiting for the node to start $BIN_IN (up to ${WAIT}s; the panel starts Xray on its next health check)"
   if wait_for "$BIN_IN"; then
     echo "$TAG" > "$TAGFILE"
     say "done: node $CONTAINER runs $TAG ($("$BIN_HOST" version | head -1))"
     say ".env backup: $ENVF.before-pengu-xray-$stamp"
+    bridge_on || warn "panel bridge not installed (the node still runs $TAG)"
     return 0
   fi
   warn "the new Xray is not running after ${WAIT}s (running: '$(running_xray)')"
   [ "$ROLLBACK" = 1 ] || die "left as is (--no-rollback)"
-  warn "putting the previous setup back"
-  cp "$ENVF.before-pengu-xray-$stamp" "$ENVF"
-  [ -f "$BIN_HOST.prev" ] && [ "$prev_env" = "$BIN_IN" ] && cp -f "$BIN_HOST.prev" "$BIN_HOST"
-  recreate
+  restore_previous "$stamp" "$prev_env"
   die "install failed and was rolled back; check the panel shows the node as connected"
+}
+
+restore_previous() {  # $1 stamp, $2 previous XRAY_EXECUTABLE_PATH
+  warn "putting the previous setup back"
+  cp "$ENVF.before-pengu-xray-$1" "$ENVF"
+  [ -f "$BIN_HOST.prev" ] && [ "$2" = "$BIN_IN" ] && cp -f "$BIN_HOST.prev" "$BIN_HOST"
+  recreate
+}
+
+start_watchdog() {  # $1 stamp, $2 previous path, $3 tag
+  local self="$SELF_BIN"; [ -x "$self" ] || self="$0"
+  local log=/var/log/pengu-xray-watchdog.log
+  if command -v systemd-run >/dev/null; then
+    # own unit, so a restart of the node service does not kill it
+    systemd-run --quiet --collect --unit "pengu-xray-watchdog-$1" \
+      /bin/bash -c "exec '$self' watchdog '$1' '$2' '$3' >>$log 2>&1" </dev/null >/dev/null 2>&1 && return 0
+  fi
+  setsid nohup /bin/bash "$self" watchdog "$1" "$2" "$3" </dev/null >>"$log" 2>&1 &
+}
+
+do_watchdog() {  # $1 stamp, $2 previous path, $3 tag
+  local stamp="${1:?}" prev="${2:-}" tag="${3:?}"
+  echo "$(date -u +%FT%TZ) watching $tag"
+  if wait_for "$BIN_IN"; then
+    echo "$tag" > "$TAGFILE"
+    echo "$(date -u +%FT%TZ) ok: running $BIN_IN"
+  else
+    echo "$(date -u +%FT%TZ) $BIN_IN not running after ${WAIT}s (running: '$(running_xray)'); rolling back"
+    restore_previous "$stamp" "$prev"
+    echo "$(date -u +%FT%TZ) rolled back"
+  fi
+}
+
+# Hand the node back to pg-node: drop our XRAY_EXECUTABLE_PATH, no restart.
+# The bridge runs this before an official "Update Xray" from the panel.
+do_forget() {
+  [ -n "$(env_line)" ] || return 0
+  cp "$ENVF" "$ENVF.before-pengu-forget-$(date +%Y%m%d-%H%M%S)"
+  set_env_path ""
+  rm -f "$TAGFILE"
+}
+
+# ---------- panel bridge ----------
+# The panel's "Update Xray" reaches the node as `pg-node core-update --version vX.Y.Z`
+# (pg-node-service accepts only vX.Y.Z and runs pg-node from its PATH, where
+# /usr/local/sbin comes first). Our panel sends a pengu release as
+# vX.Y.(Z*1000+N), e.g. v26.10.31002 = v26.10.31-pengu.2, the same number our
+# build reports in `xray version`.
+bridge_script() {
+  cat <<'EOF'
+#!/usr/bin/env bash
+# pengu bridge, installed by pengu-install.sh (Hugsyyyy/Xray-core).
+# core-update with a version whose patch is >= 1000 installs our Xray build
+# (vX.Y.(Z*1000+N) = vX.Y.Z-pengu.N); any other core-update first hands the
+# node back to pg-node; everything else goes to pg-node unchanged.
+REAL=/usr/local/bin/pg-node
+if [ "${1:-}" = core-update ]; then
+  ver=""; prev=""
+  for a in "$@"; do
+    if [ "$prev" = --version ] || [ "$prev" = -v ]; then ver="$a"; fi
+    prev="$a"
+  done
+  if [[ "$ver" =~ ^v?([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] && [ "${BASH_REMATCH[3]}" -ge 1000 ]; then
+    z=${BASH_REMATCH[3]}
+    exec /usr/local/sbin/pengu-xray-install install --from-panel       --tag "v${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((z / 1000))-pengu.$((z % 1000))"
+  fi
+  /usr/local/sbin/pengu-xray-install forget >/dev/null 2>&1 || true
+fi
+exec "$REAL" "$@"
+EOF
+}
+
+bridge_on() {
+  [ -x "$REAL_PG_NODE" ] && systemctl cat pg-node-service >/dev/null 2>&1 || { warn "no pg-node-service on this server; bridge skipped"; return 0; }
+  local path; path=$(systemctl show pg-node-service -p Environment --value 2>/dev/null | tr ' ' '\n' | sed -n 's/^PATH=//p')
+  case ":${path:-/usr/local/sbin:/usr/local/bin}:" in
+    *:/usr/local/sbin:*:/usr/local/bin:*) ;;
+    *) warn "pg-node-service does not look in /usr/local/sbin before /usr/local/bin; bridge skipped"; return 1 ;;
+  esac
+  if [ -e "$BRIDGE" ] && ! grep -q 'pengu bridge' "$BRIDGE"; then warn "$BRIDGE exists and is not ours; bridge skipped"; return 1; fi
+  if [ -f "$0" ] && grep -q 'pengu bridge' "$0" 2>/dev/null && [ "$(readlink -f "$0")" != "$SELF_BIN" ]; then
+    install -m 755 "$0" "$SELF_BIN"
+  elif [ "$(readlink -f "$0" 2>/dev/null)" != "$SELF_BIN" ]; then
+    curl -fsSL "$SELF_URL" -o "$SELF_BIN.new" && install -m 755 "$SELF_BIN.new" "$SELF_BIN" && rm -f "$SELF_BIN.new"
+  fi
+  [ -x "$SELF_BIN" ] || { warn "could not install $SELF_BIN"; return 1; }
+  bridge_script > "$BRIDGE.new" && chmod 755 "$BRIDGE.new" && mv -f "$BRIDGE.new" "$BRIDGE"
+  say "panel bridge on: the panel's \"Update Xray\" can install pengu builds on this node"
+}
+
+bridge_off() {
+  if grep -q 'pengu bridge' "$BRIDGE" 2>/dev/null; then rm -f "$BRIDGE"; say "panel bridge off"; else say "no bridge here"; fi
 }
 
 do_rollback() {
@@ -178,7 +283,7 @@ do_rollback() {
 do_auto() {
   case "$AUTO_ARG" in
     on)
-      curl -fsSL "$SELF_URL" -o /usr/local/sbin/pengu-xray-install && chmod 755 /usr/local/sbin/pengu-xray-install
+      curl -fsSL "$SELF_URL" -o "$SELF_BIN" && chmod 755 "$SELF_BIN"
       cat > /etc/systemd/system/pengu-xray-update.service <<EOF
 [Unit]
 Description=Update the pengu Xray of the PasarGuard node to the latest release
@@ -215,4 +320,8 @@ case "$CMD" in
   status) do_status ;;
   rollback|uninstall) do_rollback ;;
   auto-update) do_auto ;;
+  forget) do_forget ;;
+  watchdog) do_watchdog "${WD_ARGS[@]}" ;;
+  bridge)
+    case "$AUTO_ARG" in on) bridge_on ;; off) bridge_off ;; *) die "use: bridge on|off" ;; esac ;;
 esac

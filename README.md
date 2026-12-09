@@ -4,7 +4,7 @@
 
 نسخه‌ای از Xray برای نودهای PasarGuard که **اتصال کاربرِ حذف‌شده را می‌بندد**. وقتی حجم یا زمان کاربر تمام می‌شود، دیگر نمی‌تواند با اتصال‌هایی که از قبل باز بوده به مصرف ادامه دهد.
 
-این نسخه بر پایهٔ Xray نسخهٔ **v26.10.31** است. نسخهٔ فعلی: [v26.10.31-pengu.1](https://github.com/Hugsyyyy/Xray-core/releases/latest)
+این نسخه بر پایهٔ Xray نسخهٔ **v26.10.31** است. نسخهٔ فعلی: [v26.10.31-pengu.2](https://github.com/Hugsyyyy/Xray-core/releases/latest)
 
 ## نصب روی نود
 
@@ -39,8 +39,22 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Hugsyyyy/Xray-core/pengu/pen
 | <code dir="ltr">auto-update off</code> | به‌روزرسانی خودکار را خاموش می‌کند |
 | <code dir="ltr">--tag v26.10.31-pengu.1</code> | به‌جای آخرین Release، یک نسخهٔ مشخص را نصب می‌کند |
 | <code dir="ltr">--yes</code> | بدون پرسیدن ری‌استارت می‌کند |
+| <code dir="ltr">bridge on</code> / <code dir="ltr">bridge off</code> | پل پنل را روشن یا خاموش می‌کند (پایین‌تر توضیح داده شده) |
 
 اگر ایمیج نود از داشبورد پنل به‌روز شود، تنظیم <code dir="ltr">.env</code> سر جایش می‌ماند و نود همچنان همین Xray را اجرا می‌کند.
+
+## نصب از خود پنل
+
+در فورک پنل ما ([Hugsyyyy/pasarguard-panel](https://github.com/Hugsyyyy/pasarguard-panel))، دیالوگ «آپدیت Xray» هر نود، Releaseهای این ریپو را هم در فهرستی جدا نشان می‌دهد.
+
+برای این کار، نصاب یک «پل» کوچک در <code dir="ltr">/usr/local/sbin/pg-node</code> می‌گذارد. سرویس نود (<code dir="ltr">pg-node-service</code>) این مسیر را قبل از <code dir="ltr">pg-node</code> اصلی پیدا می‌کند.
+
+- سرویس نود فقط نسخه‌ای به شکل <code dir="ltr">vX.Y.Z</code> را قبول می‌کند. برای همین پنل نسخهٔ ما را به شکل <code dir="ltr">vX.Y.(Z×1000+N)</code> می‌فرستد. مثلاً <code dir="ltr">v26.10.31002</code> یعنی <code dir="ltr">v26.10.31-pengu.2</code>.
+- خود Xray ما هم در خروجی <code dir="ltr">xray version</code> همین عدد را گزارش می‌کند. پنل از روی آن می‌فهمد کدام نود روی Xray ماست.
+- اگر از پنل یک نسخهٔ **رسمی** انتخاب شود، پل اول تنظیم ما را برمی‌دارد و بعد کار را به <code dir="ltr">pg-node</code> اصلی می‌سپارد.
+- در نصب از پنل، نصاب منتظر بالا آمدن Xray نمی‌ماند، چون پنل بعد از جواب نود را دوباره وصل می‌کند. بررسی و برگرداندن خودکار در پس‌زمینه انجام می‌شود و گزارشش در <code dir="ltr">/var/log/pengu-xray-watchdog.log</code> است.
+
+پل فقط یک بار و با اجرای نصاب روی هر نود نصب می‌شود. بعد از آن، نصب و تعویض نسخه از پنل انجام می‌شود.
 
 ## مشکلی که حل می‌کند
 
@@ -76,7 +90,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Hugsyyyy/Xray-core/pengu/pen
 
 ## ساختن نسخهٔ جدید (وقتی Xray نسخهٔ تازه داد)
 
-1. شاخهٔ <code dir="ltr">pengu</code> را روی تگ جدید Xray سوار کنید. README.md اگر تداخل داد، نسخهٔ خودمان را نگه دارید.
+1. شاخهٔ <code dir="ltr">pengu</code> را روی تگ جدید Xray سوار کنید. عدد <code dir="ltr">PenguRelease</code> را در <code dir="ltr">core/pengu.go</code> با شمارهٔ تگ یکی کنید (برای نسخهٔ پایهٔ جدید از ۱ شروع کنید). README.md اگر تداخل داد، نسخهٔ خودمان را نگه دارید.
 2. تست‌های حذف کاربر را اجرا کنید. همه باید پاس شوند.
 3. تگ بزنید و Release بسازید. ورک‌فلوی <code dir="ltr">Build and Release</code> فایل‌های همهٔ پلتفرم‌ها را خودش می‌سازد و پیوست می‌کند.
 4. روی نودها <code dir="ltr">update</code> بزنید، یا اگر <code dir="ltr">auto-update</code> روشن است، صبر کنید.

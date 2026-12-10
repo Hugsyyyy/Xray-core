@@ -10,6 +10,8 @@
 #           --force         reinstall even if that release is already installed
 #           --no-rollback   keep the new Xray even if it does not come up
 #           --yes           do not ask before restarting the node
+#           --no-wait       do not wait for Xray (a node the panel does not run yet,
+#                           e.g. right after a fresh install); no automatic rollback
 #
 # The node is restarted (its users reconnect within seconds). If the new Xray
 # is not running within WAIT seconds, the previous setup is put back.
@@ -25,7 +27,7 @@ SELF_BIN="/usr/local/sbin/pengu-xray-install"     # installed copy of this scrip
 BRIDGE="/usr/local/sbin/pg-node"                  # found before /usr/local/bin/pg-node
 REAL_PG_NODE="/usr/local/bin/pg-node"
 
-CMD="install"; TAG=""; FORCE=0; ROLLBACK=1; YES=0; AUTO_ARG=""; FROM_PANEL=0; WD_ARGS=()
+CMD="install"; TAG=""; FORCE=0; ROLLBACK=1; YES=0; AUTO_ARG=""; FROM_PANEL=0; NO_WAIT=0; WD_ARGS=()
 while [ $# -gt 0 ]; do
   case "$1" in
     install|update|status|rollback|uninstall|forget) CMD="$1" ;;
@@ -36,6 +38,7 @@ while [ $# -gt 0 ]; do
     --no-rollback) ROLLBACK=0 ;;
     --yes|-y) YES=1 ;;
     --from-panel) FROM_PANEL=1; YES=1 ;;
+    --no-wait) NO_WAIT=1; YES=1 ;;
     -h|--help) sed -n '2,17p' "$0" 2>/dev/null || true; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
@@ -157,6 +160,14 @@ do_install() {
   set_env_path "$BIN_IN"
   say "restarting the node"
   recreate
+  if [ "$NO_WAIT" = 1 ]; then
+    # Nothing runs Xray yet (the node is not in a panel): the panel will start
+    # this binary when it connects; whoever adds the node checks that.
+    echo "$TAG" > "$TAGFILE"
+    bridge_on || warn "panel bridge not installed"
+    say "node set to $TAG; Xray starts when the panel connects the node"
+    return 0
+  fi
   if [ "$FROM_PANEL" = 1 ]; then
     # The panel waits for this command and starts Xray only after it returns,
     # so check (and roll back if needed) in the background.
